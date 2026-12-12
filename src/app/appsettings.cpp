@@ -224,6 +224,7 @@ void AppSettings::load()
     };
     m_profileDefaults = profilesOf(defaults).value(QStringLiteral("defaults")).toObject().toVariantMap();
     const QVariantMap userDefaults = profilesOf(m_user).value(QStringLiteral("defaults")).toObject().toVariantMap();
+    m_userProfileDefaults = userDefaults;
     for (auto it = userDefaults.begin(); it != userDefaults.end(); ++it) {
         m_profileDefaults.insert(it.key(), it.value());
     }

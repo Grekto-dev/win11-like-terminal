@@ -1412,9 +1412,12 @@ void TerminalView::keyPressEvent(QKeyEvent *event)
         return;
     }
 
-    // A terminal whose program failed waits: Enter runs it again, Ctrl+D closes it.
+    // A terminal whose program failed waits: Enter runs it again, Ctrl+D closes it. A held one
+    // (a program from the command line, its output still to read): Enter closes it too.
     if (m_session && m_session->hasExited()) {
-        if (key == Qt::Key_Return || key == Qt::Key_Enter) {
+        if ((key == Qt::Key_Return || key == Qt::Key_Enter) && m_session->isHeld()) {
+            Q_EMIT m_session->closeRequested();
+        } else if (key == Qt::Key_Return || key == Qt::Key_Enter) {
             m_session->restart();
         } else if (ctrl && key == Qt::Key_D) {
             Q_EMIT m_session->closeRequested();

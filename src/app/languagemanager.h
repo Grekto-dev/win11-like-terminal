@@ -1,6 +1,8 @@
 #pragma once
 
+#include <QJSEngine>
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QTranslator>
 #include <QVariantList>
@@ -23,6 +25,8 @@ public:
     static LanguageManager *create(QQmlEngine *engine, QJSEngine *)
     {
         auto *self = instance();
+        // A static object: the engine must not delete it when it goes (free() of a static).
+        QJSEngine::setObjectOwnership(self, QJSEngine::CppOwnership);
         self->setEngine(engine);
         return self;
     }
@@ -40,7 +44,7 @@ Q_SIGNALS:
 private:
     explicit LanguageManager(QObject *parent = nullptr);
 
-    QQmlEngine *m_engine = nullptr;
+    QPointer<QQmlEngine> m_engine; // cleared when the engine goes (this object outlives it)
     QTranslator m_translator;
     bool m_installed = false;
     QString m_current = QStringLiteral("en");

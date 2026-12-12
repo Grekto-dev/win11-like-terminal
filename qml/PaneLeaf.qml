@@ -10,6 +10,9 @@ Item {
     property string workingDirectory
     property string program
     property var programArguments: []
+    // "command": a program from the command line, held open at its end unless the profile sets its
+    // own closeOnExit; "hold" (--hold): always held; "nohold" / "": the profile's closeOnExit.
+    property string endMode: ""
     property int sides: 0             // Pane.Left | Right | Top | Bottom
     property bool focusedPane: false
     property bool windowActive: true
@@ -64,6 +67,8 @@ Item {
         workingDirectory: root.workingDirectory.length > 0 ? root.workingDirectory : root.profile.startingDirectory
         historySize: root.profile.historySize
         closeOnExit: root.profile.closeOnExit || "automatic"
+        holdAtEnd: root.endMode === "hold"
+                   || (root.endMode === "command" && root.program.length > 0 && root.profile.closeOnExitExplicit !== true)
         onFinished: function(code, close) { root.finished(code, close) }
         onCloseRequested: root.closeRequested()
         onBell: root.bell(root.profile.bellStyle, root.profile.bellSound || "")

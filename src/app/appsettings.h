@@ -42,6 +42,8 @@ public:
 
     QVariantMap globals() const { return m_globals; }
     QVariantMap profileDefaults() const { return m_profileDefaults; }
+    /** Only what the user's own file sets in profiles.defaults (to tell it from our defaults). */
+    QVariantMap userProfileDefaults() const { return m_userProfileDefaults; }
     QVariantList userProfiles() const { return m_userProfiles; }
     QVariantList schemes() const { return m_schemes; }
     QVariantList keybindings() const { return m_keybindings; }
@@ -111,6 +113,7 @@ private:
     QJsonObject m_user;              // the user's file as parsed (what save() writes back)
     QVariantMap m_globals;
     QVariantMap m_profileDefaults;
+    QVariantMap m_userProfileDefaults;
     QVariantList m_userProfiles;
     QVariantList m_schemes;
     QVariantList m_keybindings;      // resolved: [{keys, id, args}]

@@ -35,13 +35,18 @@ void TerminalSession::connectPty()
     connect(m_pty.get(), &PtyProcess::finished, this, [this](int code, bool) {
         m_running = false;
         Q_EMIT runningChanged();
-        const bool closing = m_closeOnExit == QLatin1String("always") || (m_closeOnExit != QLatin1String("never") && code == 0);
+        const bool closing = !m_holdAtEnd
+                             && (m_closeOnExit == QLatin1String("always") || (m_closeOnExit != QLatin1String("never") && code == 0));
         if (!closing) {
             // The end stays on screen, with the way out.
             const QString status = tr("[process exited with code %1]")
                                        .arg(QStringLiteral("%1 (0x%2)").arg(code).arg(uint(code), 8, 16, QLatin1Char('0')));
             m_core->write(QByteArrayLiteral("\r\n") + status.toUtf8() + QByteArrayLiteral("\r\n"));
-            waitAfterTheEnd();
+            if (m_holdAtEnd) {
+                holdAfterTheEnd();
+            } else {
+                waitAfterTheEnd();
+            }
         }
         Q_EMIT finished(code, closing);
     });
@@ -53,6 +58,15 @@ void TerminalSession::waitAfterTheEnd()
 {
     const QString hint = tr("You can now close this terminal with Ctrl+D, or press Enter to restart.");
     m_core->write(hint.toUtf8() + QByteArrayLiteral("\r\n"));
+    m_exited = true;
+    Q_EMIT exitedChanged();
+}
+
+void TerminalSession::holdAfterTheEnd()
+{
+    const QString hint = tr("Press Enter to close this terminal.");
+    m_core->write(hint.toUtf8() + QByteArrayLiteral("\r\n"));
+    m_held = true;
     m_exited = true;
     Q_EMIT exitedChanged();
 }
@@ -105,6 +119,7 @@ void TerminalSession::restart()
         return;
     }
     m_exited = false;
+    m_held = false;
     Q_EMIT exitedChanged();
     m_pty.reset(new PtyProcess);
     connectPty();

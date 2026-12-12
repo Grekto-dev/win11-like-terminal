@@ -15,6 +15,12 @@ ApplicationWindow {
     required property string profileName
     required property bool startMaximized
     required property bool startFullscreen
+    // The folder the program was started in (empty when gone): the first terminal's, unless -d or
+    // the profile's own startingDirectory say otherwise. New tabs keep -d or the profile's folder.
+    property string inheritedDirectory: ""
+    // How the first terminal ends (main.cpp): "command" (a program from -e: stays open), "hold",
+    // "nohold", or "" (the profile's closeOnExit).
+    property string endMode: ""
     // A tab handed over by another window ("Move tab to new window"): this window takes it in
     // instead of opening a first tab. The page keeps its panes and shells, nothing restarts.
     property var adopt: null
@@ -75,11 +81,12 @@ ApplicationWindow {
 
     Component { id: pageComponent; TabPage { anchors.fill: parent; windowActive: win.active } }
 
-    function newTab(profileId, cwd, program, programArguments) {
+    function newTab(profileId, cwd, program, programArguments, endMode) {
         const id = profileId && profileId.length > 0 ? profileId : ProfileManager.defaultProfileId
         const page = pageComponent.createObject(pages, {
             profileId: id, workingDirectory: cwd !== undefined ? cwd : win.workingDirectory,
-            program: program !== undefined ? program : "", programArguments: programArguments !== undefined ? programArguments : [] })
+            program: program !== undefined ? program : "", programArguments: programArguments !== undefined ? programArguments : [],
+            endMode: endMode || "" })
         page.host = win
         // Through `page.host`, so the page can move to another window and keep these connections.
         page.closeRequested.connect(function() { const w = page.host; const i = w.pageList.indexOf(page); if (i >= 0) w.closeTab(i) })
@@ -231,7 +238,7 @@ ApplicationWindow {
         if (!page || !page.activeLeaf) return
         const leaf = page.activeLeaf
         if (!leaf) return
-        newTab(leaf.profileId, leaf.session.currentDirectory() || leaf.workingDirectory, leaf.program, leaf.programArguments)
+        newTab(leaf.profileId, leaf.session.currentDirectory() || leaf.workingDirectory, leaf.program, leaf.programArguments, leaf.endMode)
     }
     function palette() { paletteLoader.active = true; return paletteLoader.item }
     function togglePalette() { palette().toggle() }
@@ -314,7 +321,13 @@ ApplicationWindow {
         let guid = ""
         for (const p of ProfileManager.profiles)
             if (win.profileName.length > 0 && (p.guid === win.profileName || p.name.toLowerCase() === win.profileName.toLowerCase())) guid = p.guid
-        newTab(guid, win.workingDirectory, win.program, win.arguments)
+        // Its folder: -d, else the profile's own startingDirectory, else the folder the program
+        // was started in (as other terminals do), else the profile's default (home).
+        let cwd = win.workingDirectory
+        if (cwd.length === 0 && win.inheritedDirectory.length > 0
+                && ProfileManager.profileOrDefault(guid).startingDirectoryExplicit !== true)
+            cwd = win.inheritedDirectory
+        newTab(guid, cwd, win.program, win.arguments, win.endMode)
         if (win.startFullscreen) visibility = Window.FullScreen
         else if (win.startMaximized || AppSettings.globals.launchMode === "maximized") visibility = Window.Maximized
         else if (AppSettings.globals.launchMode === "fullscreen") visibility = Window.FullScreen

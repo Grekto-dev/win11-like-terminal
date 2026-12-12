@@ -198,6 +198,20 @@ If you prefer to configure it manually:
 
 ---
 
+## 🖥️ Command Line
+
+```
+win11terminal [-d folder] [-p profile] [-M | -F] [--hold | --no-hold] [-e program [args...] | -- program [args...]]
+```
+
+- **Starting folder** (first terminal of the window), in this order: `-d/--working-directory`, then the profile's own `startingDirectory` (when you set it in `settings.json` or in Settings), then the folder `win11terminal` was started from (like gnome-terminal, xterm or konsole), then your home folder (also when the start folder no longer exists). New tabs and panes keep using `-d` or the profile's folder (a duplicated tab or split pane follows the shell's current folder).
+- **`-e program` / `-- program`**: runs that program instead of the profile's shell. When it ends, whatever its exit code, the terminal stays open with `[process exited with code N]` and *Press Enter to close this terminal* (translated); **Enter** or **Ctrl+D** closes it (other typed keys do nothing), as does the window's ✕. With several tabs only that tab waits. A profile whose `closeOnExit` you set yourself keeps its own behaviour.
+- **`--hold`**: always keep the terminal open at the end (also a plain shell). **`--no-hold`**: with `-e`, close as the profile's `closeOnExit` says (`automatic`: close on exit code 0, as before).
+- Without `-e` the shell behaves as always: `exit` closes the tab, a failure leaves it open (Enter restarts, Ctrl+D closes).
+- `SIGTERM`, `SIGHUP` and `SIGINT` close the app cleanly: its programs get `SIGHUP`, and the app ends by the same signal (exit status 128 + n, e.g. 143 for `SIGTERM`).
+
+---
+
 ## ⌨️ Useful Keyboard Shortcuts
 
 | Shortcut | Action |

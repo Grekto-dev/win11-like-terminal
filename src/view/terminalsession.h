@@ -27,6 +27,7 @@ class TerminalSession : public QObject
     Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
     Q_PROPERTY(bool exited READ hasExited NOTIFY exitedChanged)
     Q_PROPERTY(QString closeOnExit READ closeOnExit WRITE setCloseOnExit NOTIFY programChanged)
+    Q_PROPERTY(bool holdAtEnd READ holdAtEnd WRITE setHoldAtEnd NOTIFY programChanged)
     Q_PROPERTY(int historySize READ historySize WRITE setHistorySize NOTIFY historySizeChanged)
 
 public:
@@ -49,6 +50,12 @@ public:
     /** "graceful" (also "automatic"): close when the program ends well; "always"; "never". */
     QString closeOnExit() const { return m_closeOnExit; }
     void setCloseOnExit(const QString &mode) { if (m_closeOnExit != mode) { m_closeOnExit = mode; Q_EMIT programChanged(); } }
+    /** Whatever the end, the terminal stays with the program's last words until Enter (or
+     *  Ctrl+D) closes it: for a program named on the command line (-e). Wins over closeOnExit. */
+    bool holdAtEnd() const { return m_holdAtEnd; }
+    void setHoldAtEnd(bool hold) { if (m_holdAtEnd != hold) { m_holdAtEnd = hold; Q_EMIT programChanged(); } }
+    /** Ended and held (holdAtEnd): Enter closes instead of restarting. */
+    bool isHeld() const { return m_held; }
     int historySize() const { return m_historySize; }
     void setHistorySize(int lines);
 
@@ -69,8 +76,8 @@ Q_SIGNALS:
     /** The user asked to close a terminal whose program already ended. */
     void closeRequested();
     void historySizeChanged();
-    /** The program ended (exit code, or 128 + signal). */
-    /** The program ended; `close` says whether the terminal should close now (closeOnExit). */
+    /** The program ended (exit code, or 128 + signal); `close` says whether the terminal should
+     *  close now (closeOnExit, holdAtEnd). */
     void finished(int exitCode, bool close);
     void bell();
 
@@ -79,6 +86,8 @@ private:
     void connectPty();
     /** The program is gone (or never started): say how to go on, and wait for Enter or Ctrl+D. */
     void waitAfterTheEnd();
+    /** The same for a held terminal (holdAtEnd): Enter or Ctrl+D closes it. */
+    void holdAfterTheEnd();
 
     static constexpr int kMaxHistory = 32767; // the original's limit for historySize
     static constexpr int kBellInterval = 150; // ms between two rings
@@ -93,6 +102,8 @@ private:
     bool m_running = false;
     bool m_started = false;
     bool m_exited = false;
+    bool m_holdAtEnd = false;
+    bool m_held = false;
     int m_columns = 120;
     int m_rows = 30;
     int m_historySize = 9001;

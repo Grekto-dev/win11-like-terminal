@@ -1940,5 +1940,10 @@ Plataforma: Linux (%3)</translation>
         <source>You can now close this terminal with Ctrl+D, or press Enter to restart.</source>
         <translation>Agora você pode fechar este terminal com Ctrl+D ou pressione Enter para reiniciar.</translation>
     </message>
+    <message>
+        <location line="+9"/>
+        <source>Press Enter to close this terminal.</source>
+        <translation>Pressione Enter para fechar este terminal.</translation>
+    </message>
 </context>
 </TS>

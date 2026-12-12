@@ -31,4 +31,8 @@ if(NOT WIN11TERMINAL_CORE_ONLY)
     target_link_libraries(tst_settings PRIVATE Qt6::Test Qt6::Qml)
     target_compile_definitions(tst_settings PRIVATE WIN11TERMINAL_TESTING WIN11TERMINAL_SOURCE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
     add_test(NAME settings COMMAND tst_settings)
+
+    # The app itself, offscreen: starting folder, a -e program's terminal held at its end, SIGTERM.
+    add_test(NAME cli COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/cli_test.sh $<TARGET_FILE:win11terminal> 3)
+    set_tests_properties(cli PROPERTIES TIMEOUT 300)
 endif()

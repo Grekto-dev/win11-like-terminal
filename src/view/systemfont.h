@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJSEngine>
 #include <QObject>
 #include <QString>
 #include <QtQml/qqmlregistration.h>
@@ -20,6 +21,8 @@ public:
     static SystemFont *create(QQmlEngine *, QJSEngine *)
     {
         static auto *instance = new SystemFont();
+        // Kept for the whole run: one instance for every engine, never deleted by one of them.
+        QJSEngine::setObjectOwnership(instance, QJSEngine::CppOwnership);
         return instance;
     }
 

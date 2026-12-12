@@ -76,6 +76,7 @@ void ProfileManager::rebuild()
 {
     AppSettings *settings = AppSettings::instance();
     const QVariantMap defaults = settings->profileDefaults();
+    const QVariantMap userDefaults = settings->userProfileDefaults();
     m_profiles.clear();
 
     const auto resolve = [&](QVariantMap p) {
@@ -93,6 +94,16 @@ void ProfileManager::rebuild()
             }
         }
         out[QStringLiteral("startingDirectory")] = expand(out.value(QStringLiteral("startingDirectory")).toString());
+        // Set by the user (the profile or the user's defaults), not just our defaults.json: such a
+        // startingDirectory wins over the folder the app was started in, such a closeOnExit over
+        // keeping a command-line program's terminal open. (An empty or null startingDirectory is
+        // the original's "the parent process's folder".)
+        const auto byUser = [&](const char *key) {
+            return p.contains(QLatin1String(key)) || userDefaults.contains(QLatin1String(key));
+        };
+        out[QStringLiteral("startingDirectoryExplicit")] =
+            byUser("startingDirectory") && !out.value(QStringLiteral("startingDirectory")).toString().isEmpty();
+        out[QStringLiteral("closeOnExitExplicit")] = byUser("closeOnExit");
         return out;
     };
 
@@ -256,7 +267,8 @@ QString ProfileManager::createProfile(const QString &basedOn)
                                 "fontAxes", "fontFeatures", "useColorEmoji", "intenseTextStyle", "adjustIndistinguishableColors",
                                 "colorScheme", "cursorShape", "padding", "historySize", "opacity", "useAcrylic", "closeOnExit",
                                 "bellStyle", "icon"}) {
-            if (base.contains(QLatin1String(key))) {
+            if (base.contains(QLatin1String(key))
+                && base.value(QString::fromLatin1(key) + QStringLiteral("Explicit"), true).toBool()) { // not our defaults
                 entry[QLatin1String(key)] = base.value(QLatin1String(key));
             }
         }

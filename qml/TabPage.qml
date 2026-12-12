@@ -10,6 +10,7 @@ Item {
     property string profileId
     property string workingDirectory
     property string program            // overrides the profile's command line (first pane only)
+    property string endMode            // PaneLeaf.endMode of the first pane
     property var programArguments: []
     property bool current: false
     property bool windowActive: true
@@ -41,10 +42,10 @@ Item {
     }
     function firstLeaf(node) { return isLeaf(node) ? node : firstLeaf(node.first) }
 
-    function createLeaf(profileId, cwd, program, programArguments) {
+    function createLeaf(profileId, cwd, program, programArguments, endMode) {
         const leaf = leafComponent.createObject(null, {
             profileId: profileId, workingDirectory: cwd,
-            program: program || "", programArguments: programArguments || [],
+            program: program || "", programArguments: programArguments || [], endMode: endMode || "",
             windowActive: root.windowActive })
         leaf.activated.connect(function() { setActive(leaf) })
         leaf.finished.connect(function(code, close) { if (close) closeLeaf(leaf) })
@@ -75,7 +76,8 @@ Item {
         const horizontal = dir === "right" || dir === "left"
         const nl = createLeaf(profileId && profileId.length > 0 ? profileId : leaf.profileId,
                               leaf.session.currentDirectory() || leaf.workingDirectory,
-                              profileId && profileId.length > 0 ? "" : leaf.program, leaf.programArguments)
+                              profileId && profileId.length > 0 ? "" : leaf.program, leaf.programArguments,
+                              profileId && profileId.length > 0 ? "" : leaf.endMode)
         const s = splitComponent.createObject(host, { orientation: horizontal ? Qt.Horizontal : Qt.Vertical })
         const par = leaf.parent
         s.sides = leaf.sides
@@ -186,7 +188,7 @@ Item {
     onCurrentChanged: if (current) Qt.callLater(focusTerminal)
 
     Component.onCompleted: {
-        const leaf = createLeaf(profileId, workingDirectory, program, programArguments)
+        const leaf = createLeaf(profileId, workingDirectory, program, programArguments, endMode)
         mount(leaf)
         setActive(leaf)
     }
